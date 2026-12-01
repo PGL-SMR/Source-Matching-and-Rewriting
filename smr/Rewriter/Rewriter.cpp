@@ -168,6 +168,19 @@ int Rewriter::replace(Rewrite &Rewrite) {
   if (Operands.size() != FuncArgs.size())
     return 1;
 
+  // Only the first operation with regions of the pattern is matched. Replacing
+  // it with the whole pattern body would leave the others in the input and run
+  // them twice.
+  auto PatternFunc = Rewrite.getPatternFunc();
+  if (!PatternFunc)
+    return 1;
+  unsigned Roots = 0;
+  for (mlir::Operation &Op :
+       PatternFunc.getFunctionBody().front().without_terminator())
+    Roots += !Op.getRegions().empty();
+  if (Roots > 1)
+    return 1;
+
   bool isCIR = (Target->getName().getDialectNamespace() == "cir");
 
   // Verify every bound operand can be materialized outside Target, and every
