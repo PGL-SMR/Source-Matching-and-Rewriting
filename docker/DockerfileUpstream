@@ -56,6 +56,15 @@ RUN ln -s /usr/local/bin/lit "${LLVM_INST_DIR}/bin/llvm-lit"
 RUN ln -sf ${LLVM_INST_DIR}/bin/clang ${LLVM_INST_DIR}/bin/clang-20 \
  && ln -sf ${LLVM_INST_DIR}/bin/clang++ ${LLVM_INST_DIR}/bin/clang++-20
 
+# Install perf and symlink the real binary to bypass Ubuntu's host-kernel check
+RUN apt-get update && apt-get install -y \
+    linux-tools-common \
+    linux-tools-generic \
+ && rm -rf /var/lib/apt/lists/* \
+ && PERF_BIN="$(find /usr/lib -path '*/linux-tools*/perf' -type f | head -n 1)" \
+ && test -x "$PERF_BIN" \
+ && ln -sf "$PERF_BIN" /usr/local/bin/perf
+
 WORKDIR /root
 
 CMD ["/bin/bash"]
